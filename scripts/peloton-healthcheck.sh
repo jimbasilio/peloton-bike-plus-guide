@@ -34,7 +34,7 @@ echo
 echo "=== Sideloaded (installer=null) App Versions ==="
 while read -r line; do
   pkg=$(echo "$line" | sed -E 's/^package:([^ ]+).*/\1/')
-  ver=$(adb -s "$TARGET" shell dumpsys package "$pkg" | grep -E 'versionCode=|versionName=' | tr -d '\r' | tr '\n' ' ')
+  ver=$(adb -s "$TARGET" shell dumpsys package "$pkg" </dev/null | grep -E 'versionCode=|versionName=' | tr -d '\r' | tr '\n' ' ')
   printf "  %-38s %s\n" "$pkg" "$ver"
 done < <(adb -s "$TARGET" shell pm list packages -3 -i | tr -d '\r' | grep 'installer=null$' | sort)
 
