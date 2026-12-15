@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Peloton Bike+ Open Setup Guide — Human &amp; AI Agent Playbook</title>
-  <meta name="description" content="Reversible, root-free Wi-Fi ADB guide for upgrading sideloaded Peloton Bike+ apps (Grupetto, OpenRide, SmartTube, Firefox), fixing HeartCast BLE HR (status=133), and running stock Netflix without Peloton's energy strip or 10-minute kick-out." />
+  <title>Peloton Bike+ Open Setup Guide (Human &amp; AI Agent Playbook)</title>
+  <meta name="description" content="Reversible, root-free ADB guide for Peloton Bike+: initial USB-C to Wi-Fi ADB setup, safe sideloaded app upgrades, HeartCast BLE HR fix, clean stock Netflix, and AI agent automation." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -15,12 +15,14 @@
         <span>Peloton Bike+ Open Setup Guide</span>
       </div>
       <nav class="nav-links" aria-label="Section links">
-        <a href="#ai-agent">AI Agent</a>
-        <a href="#preflight">Pre-Flight</a>
-        <a href="#upgrades">App Upgrades</a>
-        <a href="#heartcast">HeartCast Fix</a>
-        <a href="#netflix">Netflix Fix</a>
-        <a href="#rollback">Healthcheck &amp; Rollback</a>
+        <a href="#story">Story</a>
+        <a href="#usb-setup">0. USB-C First</a>
+        <a href="#preflight">1. Pre-Flight</a>
+        <a href="#upgrades">2. Upgrades</a>
+        <a href="#heartcast">3. HeartCast</a>
+        <a href="#netflix">4. Netflix</a>
+        <a href="#ai-agent">5. AI Agent</a>
+        <a href="#rollback">Healthcheck</a>
       </nav>
     </div>
   </header>
@@ -28,9 +30,9 @@
   <main class="container">
     <section class="hero">
       <span class="eyebrow">Peloton Bike+ &middot; PLTN_TTR01 &middot; Android 10 (arm64-v8a) &middot; Root-Free</span>
-      <h1>The Little Steps That Make a Sideloaded Peloton Bike+ Actually Work</h1>
+      <h1>Turning a Peloton Bike+ Into an Open, Multi-Purpose Indoor Bike</h1>
       <p class="subtitle">
-        A verified, reversible field guide for both humans and AI coding agents: safely updating sideloaded apps over Wi-Fi ADB without losing data, fixing HeartCast BLE heart-rate drops (<code>GATT_ERROR 133</code>), and running stock Netflix without Peloton's bottom energy bar or 10-minute "reactivate bike" kick-out.
+        A verified, reversible field guide for both humans and AI coding agents: starting with wired USB-C to unlock wireless ADB, keeping sideloaded apps updated safely, fixing HeartCast BLE heart-rate drops (<code>GATT_ERROR 133</code>), running stock Netflix cleanly, and handing the rest off to your AI agent.
       </p>
 
       <div class="hero-controls">
@@ -45,16 +47,42 @@
       </div>
     </section>
 
+    <!-- STORY -->
+    <section id="story" class="card">
+      <h2>Why I Put This Together <span class="tag">The Journey</span></h2>
+      <p>
+        I did not feel like I was getting my money's worth from the Peloton subscription anymore, so I let it expire. Still, the Bike+ itself is a solid piece of exercise hardware on its own: a 24-inch screen, smooth magnetic resistance, and built-in power measurement. I just wanted to keep riding and see what else I could actually do with the bike.
+      </p>
+      <p>Over time, that turned into a setup built around the different kinds of rides I do:</p>
+      <ul>
+        <li><strong>A custom home screen</strong> with the layout, animation, and apps I actually use right up front.</li>
+        <li><strong>OpenRide</strong> when I want a Peloton-style class or structured workout.</li>
+        <li><strong>Switchback</strong> (paired with <strong>Grupetto</strong> for Bike+ ERG and telemetry) when I want to ride real-world routes and climbs indoors.</li>
+        <li><strong>Netflix, Plex, YouTube (SmartTube), and live TV</strong> for easy cardio days when I just want to spin and watch something without pushing hard like an OpenRide or Switchback session, and without Peloton's background overlay popping up an extra metrics strip or kicking me out to a reactivation screen ten minutes after I stop pedaling.</li>
+      </ul>
+      <p>
+        Getting everything running smoothly came down to a bunch of small steps that are easy to miss. There is no wireless ADB access out of the box, so the journey starts by plugging a computer directly into the Bike+ over USB-C to turn on Wi-Fi ADB. Once wireless access is working, you can manage the launcher, install and update apps safely without wiping ride data, and troubleshoot from your desk.
+      </p>
+      <p>Two tricky issues stood out along the way:</p>
+      <ol>
+        <li><strong>HeartCast (Apple Watch / iPhone heart rate)</strong> would not connect to Grupetto because pairing it in Android Bluetooth made Android 10 treat the phone as a dual-mode Classic/BLE device and time out every 5.12 seconds instead of connecting over BLE.</li>
+        <li><strong>Netflix</strong> kept showing Peloton's own bottom energy bar and closing after ten minutes of inactivity. The Netflix APK on the bike turned out to be completely stock; a Peloton SystemUI plugin (<code>com.onepeloton.systempluginui</code>) was watching for Netflix in the foreground and enforcing the overlay and timeout.</li>
+      </ol>
+      <p>
+        The guide below covers the exact, reversible steps, with no rooting or firmware flashing, written so either a person or an AI coding agent can repeat the whole setup cleanly.
+      </p>
+    </section>
+
     <div class="quick-grid">
-      <a class="quick-card" href="#preflight">
-        <div class="num">01 / PRE-FLIGHT</div>
-        <h3>Wi-Fi ADB &amp; Inventory</h3>
-        <p>Separate sideloaded apps from Peloton-managed packages, verify ABI, and check your Home launcher.</p>
+      <a class="quick-card" href="#usb-setup">
+        <div class="num">00 / WIRED FIRST</div>
+        <h3>USB-C to Wireless ADB</h3>
+        <p>No wireless access out of the box. Plug in via USB-C once to unlock <code>adb tcpip 5555</code>.</p>
       </a>
       <a class="quick-card" href="#upgrades">
         <div class="num">02 / UPGRADES</div>
         <h3>Safe APK Updates</h3>
-        <p>Verify upstream forks via <code>classes*.dex</code>, check SHA-256, preserve data with <code>install -r</code>, restore overlays.</p>
+        <p>Verify upstream forks via <code>classes*.dex</code>, check SHA-256, preserve data with <code>install -r</code>.</p>
       </a>
       <a class="quick-card" href="#heartcast">
         <div class="num">03 / BLUETOOTH BLE</div>
@@ -64,29 +92,49 @@
       <a class="quick-card" href="#netflix">
         <div class="num">04 / STREAMING</div>
         <h3>Clean Stock Netflix</h3>
-        <p>Stop <code>com.onepeloton.systempluginui</code> from injecting the energy strip and 10m inactivity force-stop.</p>
+        <p>Stop <code>com.onepeloton.systempluginui</code> from injecting the energy strip and 10m timeout.</p>
+      </a>
+      <a class="quick-card" href="#ai-agent">
+        <div class="num">05 / AUTOMATE</div>
+        <h3>Hook Up Your AI Agent</h3>
+        <p>Once wireless ADB is live, let an AI agent duplicate this setup or build the exact bike you want.</p>
       </a>
     </div>
 
-    <!-- AI AGENT SECTION -->
-    <section id="ai-agent" class="card">
-      <h2>Use With an AI Agent <span class="tag green">Machine-Readable</span></h2>
-      <p>
-        Have an AI coding agent on the same Wi-Fi network as your Bike+ (with <code>adb</code> installed)? Paste this prompt — it points the agent at the strict, deterministic markdown runbook (<a href="./AGENT_PLAYBOOK.md"><code>AGENT_PLAYBOOK.md</code></a>) and <a href="./llms.txt"><code>llms.txt</code></a> so it follows every safety check automatically.
-      </p>
-      <div id="agent-prompt-text" class="agent-prompt-box">Read https://jimbasilio.github.io/peloton-bike-plus-guide/AGENT_PLAYBOOK.md and follow it step by step for my Peloton Bike+ at &lt;BIKE_IP&gt;:5555.
-1. Run the read-only inventory and check for updates to my sideloaded apps (verify embedded feeds in classes*.dex, back up current APKs first, verify SHA-256 digests, and install only with `adb install -r`).
-2. Check Bluetooth bonded devices and logcat for the HeartCast [ DUAL ] / status=133 loop.
-3. Check whether `com.onepeloton.systempluginui` is intercepting Netflix.
-Ask me before changing Bluetooth bonds or disabling system packages, and report version, launch, service, and live-telemetry checks separately.</div>
-      <button id="copy-agent-prompt-section" class="btn btn-primary" type="button">Copy Prompt</button>
+    <!-- 00 WIRED USB-C -->
+    <section id="usb-setup" class="card">
+      <h2>0. Initial Wired USB-C Setup <span class="tag amber">Required First</span></h2>
+      <div class="callout warn">
+        <strong>No wireless access out of the box:</strong> A Peloton Bike+ does <strong>not</strong> expose wireless ADB by default. You <strong>must</strong> physically plug a computer into the back of the Bike+ tablet using a <strong>USB-C data cable</strong> for initial setup (a charge-only cable will not work).
+      </div>
+      <ol>
+        <li><strong>Enable Developer Options and USB Debugging on the Bike+:</strong> Open Android Settings on the Bike+, go to <strong>About tablet</strong>, and tap <strong>Build number</strong> 7 times until Developer Options unlock. Then open <strong>System &rarr; Developer options</strong> and turn on <strong>USB debugging</strong>.</li>
+        <li><strong>Plug in over USB-C and authorize your computer:</strong>
+          <pre><code>adb devices -l</code></pre>
+          Accept the <strong>"Allow USB debugging?"</strong> prompt on the Bike+ screen and check <em>Always allow from this computer</em>.
+        </li>
+        <li><strong>Find the Bike+'s Wi-Fi IP and switch ADB to TCP port 5555:</strong>
+          <pre><code># Check the Bike+'s Wi-Fi IP address
+adb shell ip -f inet addr show wlan0 | grep inet
+
+# Switch ADB to Wi-Fi on port 5555 (persists until the Bike+ reboots)
+adb tcpip 5555</code></pre>
+        </li>
+        <li><strong>Unplug the USB-C cable and verify wireless ADB:</strong>
+          <pre><code>adb connect &lt;BIKE_IP&gt;:5555
+adb devices -l</code></pre>
+        </li>
+      </ol>
+      <div class="callout">
+        <strong>Router tip &amp; reboot note:</strong> Give the Bike+ a static DHCP reservation on your router so <code>&lt;BIKE_IP&gt;</code> never changes. If the Bike+ ever fully reboots, Android resets <code>adbd</code> back to USB mode, so you will need to plug in USB-C briefly and run <code>adb tcpip 5555</code> again.
+      </div>
     </section>
 
     <!-- 01 PRE-FLIGHT -->
     <section id="preflight" class="card">
       <h2>1. Pre-Flight &amp; Wi-Fi ADB Inventory <span class="tag">Read-Only</span></h2>
       <p>
-        Typing your Bike+'s LAN IP into the box at the top updates every command below in your browser (nothing is stored or sent anywhere). Connect over Wi-Fi ADB and gather a clean baseline before touching anything:
+        Typing your Bike+'s LAN IP into the box at the top updates every command below in your browser (nothing is stored or sent anywhere). Connect over Wi-Fi ADB and gather a clean baseline before changing anything:
       </p>
       <pre><code>export BIKE="&lt;BIKE_IP&gt;:5555"
 adb connect "$BIKE"
@@ -106,7 +154,7 @@ adb -s "$BIKE" shell cmd package resolve-activity --brief -a android.intent.acti
 adb -s "$BIKE" shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -n 4
 adb -s "$BIKE" shell dumpsys activity services com.spop.poverlay | head -n 25</code></pre>
       <div class="callout">
-        <strong>Package hygiene:</strong> Packages showing <code>installer=com.onepeloton.dm.android</code> or <code>installer=com.peloton</code> are Peloton-managed — leave them to Peloton's channel (Netflix's issue is handled at the plugin layer in Section 4, not by replacing the Netflix APK). Packages with <code>installer=null</code> are your sideloaded apps.
+        <strong>Package hygiene:</strong> Packages showing <code>installer=com.onepeloton.dm.android</code> or <code>installer=com.peloton</code> are Peloton-managed. Leave them to Peloton's update channel (Netflix is fixed at the plugin layer in Section 4, not by replacing the Netflix APK). Packages with <code>installer=null</code> are your sideloaded apps.
       </div>
     </section>
 
@@ -114,7 +162,7 @@ adb -s "$BIKE" shell dumpsys activity services com.spop.poverlay | head -n 25</c
     <section id="upgrades" class="card">
       <h2>2. Safely Upgrading Sideloaded Apps <span class="tag green">Data-Preserving</span></h2>
       <p>
-        Never guess an upstream repo from an app's display name — Bike+ apps frequently have forks, beta packages, or different signing keys. Always verify the exact embedded update feed inside the installed APK first.
+        Never guess an upstream repo from an app's display name. Bike+ apps frequently have forks, beta packages, or different signing keys. Always verify the exact embedded update feed inside the installed APK first.
       </p>
 
       <h3>Step A: Inspect the Installed APK's Update Feed</h3>
@@ -197,7 +245,7 @@ adb -s "&lt;BIKE_IP&gt;:5555" install -r "$DIR/new/SmartTube_stable_32.97_arm64-
 adb -s "&lt;BIKE_IP&gt;:5555" install -r "$DIR/new/fenix-162.0.1.multi.android-arm64-v8a.apk"</code></pre>
 
       <div class="callout danger">
-        <strong>Never uninstall to force a failed upgrade:</strong> If <code>adb install -r</code> rejects an APK with <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>, stop. You downloaded a different fork or signing key. An APK copy is <strong>not</strong> an app-data backup — uninstalling wipes local ride history, settings, and logins.
+        <strong>Never uninstall to force a failed upgrade:</strong> If <code>adb install -r</code> rejects an APK with <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>, stop. You downloaded a different fork or signing key. An APK copy is <strong>not</strong> an app-data backup, and uninstalling wipes local ride history, settings, and logins.
       </div>
 
       <h3>Step C: Verify Versions, Default Home, and Restore Grupetto's Overlay Service</h3>
@@ -220,7 +268,7 @@ adb -s "&lt;BIKE_IP&gt;:5555" shell dumpsys activity services com.spop.poverlay 
     <section id="heartcast" class="card">
       <h2>3. Fixing HeartCast (iPhone / Apple Watch BLE HR) in Grupetto <span class="tag amber">BLE Gotcha</span></h2>
       <p>
-        <strong>Symptom:</strong> HeartCast is actively broadcasting from your iPhone/Apple Watch, Grupetto sees it, yet heart rate stays stuck at <code>— bpm</code> forever.
+        <strong>Symptom:</strong> HeartCast is actively broadcasting from your iPhone/Apple Watch, Grupetto sees it, yet heart rate stays stuck with no BPM reading.
       </p>
 
       <h3>Why It Happens (Verified in Android 10 Logcat &amp; Grupetto Source)</h3>
@@ -252,7 +300,7 @@ adb -s "&lt;BIKE_IP&gt;:5555" logcat -d --pid="$GPID" | grep -iE 'BluetoothGatt|
       </ol>
 
       <div class="callout ok">
-        <strong>Verified healthy logcat:</strong> Expect <code>onClientConnectionState() - status=0</code> in ~100–200 ms followed by <code>setCharacteristicNotification() - uuid: 00002a37-0000-1000-8000-00805f9b34fb enable: true</code> and live BPM in Grupetto.
+        <strong>Verified healthy logcat:</strong> Expect <code>onClientConnectionState() - status=0</code> in ~100-200 ms followed by <code>setCharacteristicNotification() - uuid: 00002a37-0000-1000-8000-00805f9b34fb enable: true</code> and live BPM in Grupetto.
       </div>
     </section>
 
@@ -260,19 +308,19 @@ adb -s "&lt;BIKE_IP&gt;:5555" logcat -d --pid="$GPID" | grep -iE 'BluetoothGatt|
     <section id="netflix" class="card">
       <h2>4. Clean Stock Netflix (No Peloton Energy Strip or 10-Min Kick-Out) <span class="tag green">Reversible</span></h2>
       <p>
-        <strong>Symptom:</strong> Netflix shows Peloton's own bottom energy/metrics strip underneath the video, and after stopping pedaling for ~10 minutes it kicks you back to the Peloton home screen with a "reactivate bike" error.
+        <strong>Symptom:</strong> Netflix shows Peloton's own bottom energy/metrics strip underneath the video, and after stopping pedaling for ~10 minutes it kicks you back to the Peloton home screen with a reactivation error.
       </p>
 
-      <h3>Why Sideloading Another Netflix APK Won't Fix It</h3>
+      <h3>Why Sideloading Another Netflix APK Will Not Fix It</h3>
       <ul>
-        <li><strong>The preinstalled Netflix (<code>com.netflix.mediaclient</code>) is already stock, unmodified Netflix</strong> signed by Netflix's own release key — there are no Peloton hooks inside the APK.</li>
+        <li><strong>The preinstalled Netflix (<code>com.netflix.mediaclient</code>) is already stock, unmodified Netflix</strong> signed by Netflix's own release key, with no Peloton code inside the APK.</li>
         <li>Installing another mobile Netflix APK keeps the same package ID (<code>com.netflix.mediaclient</code>), so Peloton's system overlay intercepts it identically.</li>
         <li>Firefox Android (Desktop mode) is blocked by Netflix's mobile-browser check, and Android TV Netflix (<code>com.netflix.ninja</code>) requires Netflix-certified TV hardware keys.</li>
       </ul>
 
       <h3>The Real Culprit: <code>com.onepeloton.systempluginui</code></h3>
       <p>
-        Peloton ships a SystemUI plugin (<code>com.onepeloton.systempluginui</code>, loaded into <code>com.android.systemui</code>) that watches <code>onFocusedWindowChanged</code> for known Peloton Entertainment package names like <code>com.netflix.mediaclient</code>. Whenever Netflix is in front without an active Peloton workout, it draws Peloton's bottom energy strip and starts <code>InactivityTimeoutManager</code> (10 minutes) &rarr; force-stops Netflix &rarr; launches <code>com.peloton.activity</code>.
+        Peloton ships a SystemUI plugin (<code>com.onepeloton.systempluginui</code>, loaded into <code>com.android.systemui</code>) that watches <code>onFocusedWindowChanged</code> for known Peloton Entertainment package names like <code>com.netflix.mediaclient</code>. Whenever Netflix is in front without an active Peloton workout, it draws Peloton's bottom energy strip and starts <code>InactivityTimeoutManager</code> (10 minutes), which force-stops Netflix and launches <code>com.peloton.activity</code>.
       </p>
 
       <h3>The Reversible 1-Command Fix</h3>
@@ -293,9 +341,36 @@ adb -s "&lt;BIKE_IP&gt;:5555" logcat -d -t 200 | grep -iE 'InactivityTimeout|Pel
       </div>
     </section>
 
-    <!-- 05 HEALTHCHECK & ROLLBACK -->
+    <!-- 05 AI AGENT -->
+    <section id="ai-agent" class="card">
+      <h2>5. Hook Up Your AI Agent (Duplicate This Setup or Build Your Own) <span class="tag green">Machine-Readable</span></h2>
+      <p>
+        Once you finish <a href="#usb-setup">Step 0 (USB-C to wireless ADB)</a>, you do not have to run every command by hand. Any AI coding agent on the same Wi-Fi network with <code>adb</code> installed can connect to <code>&lt;BIKE_IP&gt;:5555</code>, read <a href="./AGENT_PLAYBOOK.md"><code>AGENT_PLAYBOOK.md</code></a> (or <a href="./llms.txt"><code>llms.txt</code></a>), and either replicate this exact setup or customize the bike around the apps, home screen, and ride style you want.
+      </p>
+
+      <h3>Prompt A: Duplicate This Setup &amp; Run All Checks</h3>
+      <div id="agent-prompt-text" class="agent-prompt-box">Read https://jimbasilio.github.io/peloton-bike-plus-guide/AGENT_PLAYBOOK.md and follow it step by step for my Peloton Bike+ at &lt;BIKE_IP&gt;:5555 (wireless ADB is already enabled via USB-C).
+1. Run the read-only inventory and safely install/update my sideloaded apps (Grupetto, OpenRide, SmartTube, Firefox, Lawnchair, HDHomeRun). Verify embedded feeds in classes*.dex, back up current APKs first, verify SHA-256 digests, and install only with `adb install -r`.
+2. Check Bluetooth bonded devices and logcat for the HeartCast [ DUAL ] / status=133 loop and walk me through fixing it.
+3. Check whether `com.onepeloton.systempluginui` is intercepting Netflix.
+Ask me before changing Bluetooth bonds or disabling system packages, and report version, launch, service, and live-telemetry checks separately.</div>
+      <button id="copy-agent-prompt-section" class="btn btn-primary" type="button">Copy Prompt</button>
+
+      <h3>Prompt B: Make It Your Own</h3>
+      <p>
+        Want a different launcher, your own animated home screen APK, or a different set of workout and streaming apps? Once wireless ADB is live, tell your agent:
+      </p>
+      <pre><code>Read https://jimbasilio.github.io/peloton-bike-plus-guide/AGENT_PLAYBOOK.md for the Bike+ safety rules, then connect to &lt;BIKE_IP&gt;:5555 over ADB.
+Help me customize my Bike+ setup with:
+- Home screen: [e.g., Lawnchair or a custom Android home screen APK with my preferred layout/animation and app shortcuts]
+- Workout apps: [e.g., Grupetto, OpenRide, Switchback]
+- Easy cardio / media apps: [e.g., clean stock Netflix with systempluginui disabled, Plex, SmartTube, Firefox, HDHomeRun]
+Always back up existing APKs first, use `adb install -r`, keep everything reversible, and confirm before disabling any system package.</code></pre>
+    </section>
+
+    <!-- 06 HEALTHCHECK & ROLLBACK -->
     <section id="rollback" class="card">
-      <h2>5. Healthcheck Script &amp; Instant Rollbacks <span class="tag">Safety Net</span></h2>
+      <h2>Healthcheck Script &amp; Instant Rollbacks <span class="tag">Safety Net</span></h2>
       <p>
         Run the bundled read-only healthcheck script any time to audit installed sideloaded versions, default Home launcher, <code>systempluginui</code> state, Grupetto's overlay service, and whether HeartCast is accidentally bonded as <code>[ DUAL ]</code>:
       </p>

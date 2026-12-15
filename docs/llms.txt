@@ -1,13 +1,14 @@
 # Peloton Bike+ Open Setup Guide
 
-> Verified, reversible, root-free ADB runbook for running open-source and sideloaded apps (Grupetto, OpenRide, SmartTube, Firefox, Lawnchair, HDHomeRun, and clean stock Netflix) on a Peloton Bike+ (PLTN_TTR01, Android 10 / arm64-v8a).
+> Verified, reversible, root-free ADB runbook for running open-source and sideloaded apps (Grupetto, OpenRide, Switchback, SmartTube, Firefox, Lawnchair, HDHomeRun, and clean stock Netflix) on a Peloton Bike+ (PLTN_TTR01, Android 10 / arm64-v8a).
 
 ## Primary Machine-Readable Docs
-- [Full AI Agent Playbook (Markdown)](https://jimbasilio.github.io/peloton-bike-plus-guide/AGENT_PLAYBOOK.md): Complete deterministic ADB commands, APK feed checks, SHA-256 verification, HeartCast BLE GATT_ERROR (133) fix, and Netflix systempluginui fix with rollback steps.
-- [Interactive Webpage](https://jimbasilio.github.io/peloton-bike-plus-guide/): Human-friendly guide with live `<BIKE_IP>` command templating and copyable AI prompts.
+- [Full AI Agent Playbook (Markdown)](https://jimbasilio.github.io/peloton-bike-plus-guide/AGENT_PLAYBOOK.md): Complete deterministic ADB commands, initial wired USB-C setup, APK feed checks, SHA-256 verification, HeartCast BLE GATT_ERROR (133) fix, and Netflix systempluginui fix with rollback steps.
+- [Interactive Webpage](https://jimbasilio.github.io/peloton-bike-plus-guide/): Human-friendly guide with opening story, live `<BIKE_IP>` command templating, and copyable AI prompts.
 - [Read-Only Healthcheck Script](https://raw.githubusercontent.com/jimbasilio/peloton-bike-plus-guide/main/scripts/peloton-healthcheck.sh): Audits installed packages, default Home launcher, `systempluginui` status, Bluetooth `[ DUAL ]` HeartCast bonds, and Grupetto foreground service.
 
 ## Key Technical Findings (TL;DR for Agents)
+0. **Wired USB-C required first:** There is no wireless ADB out of the box. Enable Developer Options and USB Debugging, connect with a USB-C data cable, authorize the host, and run `adb tcpip 5555` before disconnecting USB-C and connecting over `<BIKE_IP>:5555`.
 1. **Safe upgrades:** Inspect `classes*.dex` of installed APKs (`unzip -p base.apk 'classes*.dex' | strings | grep -Ei 'github\.com/|api\.github'`) to verify upstream forks. Back up APKs via `adb pull`, verify SHA-256 digests, and install ONLY with `adb install -r` (never uninstall to force). Reopen Grupetto and restore `com.spop.poverlay/.overlay.OverlayService` via its own controls after updating.
 2. **HeartCast BLE HR fix:** Android 10 `connectGatt(ctx, false, cb)` (`TRANSPORT_AUTO`) against a bonded `[ DUAL ]` (`type 3`) iPhone HeartCast device triggers a Classic BR/EDR page timeout in 5.12s (`reason=0x0004` -> `status=133`). Fix: Forget HeartCast in Bike+ Android Bluetooth Settings and forget the Bike+ on iPhone; connect directly over BLE (`type 2`) inside Grupetto; remove the stale saved MAC; enable **Reconnect by name**.
 3. **Netflix energy strip & 10-min kick-out fix:** `com.netflix.mediaclient` is stock Netflix; `com.onepeloton.systempluginui` (loaded into `com.android.systemui`) injects the bottom energy strip and `InactivityTimeoutManager`. Reversible fix: `adb -s <BIKE_IP>:5555 shell pm disable-user --user 0 com.onepeloton.systempluginui` (rollback: `pm enable --user 0 com.onepeloton.systempluginui`).
