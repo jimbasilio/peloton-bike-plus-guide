@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Peloton Bike+ Open Setup Guide — Human &amp; AI Agent Playbook</title>
+  <meta name="description" content="Reversible, root-free Wi-Fi ADB guide for upgrading sideloaded Peloton Bike+ apps (Grupetto, OpenRide, SmartTube, Firefox), fixing HeartCast BLE HR (status=133), and running stock Netflix without Peloton's energy strip or 10-minute kick-out." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Peloton Bike+ Open Setup Guide</span>
+      </div>
+      <nav class="nav-links" aria-label="Section links">
+        <a href="#ai-agent">AI Agent</a>
+        <a href="#preflight">Pre-Flight</a>
+        <a href="#upgrades">App Upgrades</a>
+        <a href="#heartcast">HeartCast Fix</a>
+        <a href="#netflix">Netflix Fix</a>
+        <a href="#rollback">Healthcheck &amp; Rollback</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">Peloton Bike+ &middot; PLTN_TTR01 &middot; Android 10 (arm64-v8a) &middot; Root-Free</span>
+      <h1>The Little Steps That Make a Sideloaded Peloton Bike+ Actually Work</h1>
+      <p class="subtitle">
+        A verified, reversible field guide for both humans and AI coding agents: safely updating sideloaded apps over Wi-Fi ADB without losing data, fixing HeartCast BLE heart-rate drops (<code>GATT_ERROR 133</code>), and running stock Netflix without Peloton's bottom energy bar or 10-minute "reactivate bike" kick-out.
+      </p>
+
+      <div class="hero-controls">
+        <div class="ip-box">
+          <label for="bike-ip">Bike+ LAN IP</label>
+          <input id="bike-ip" type="text" placeholder="192.0.2.10" inputmode="decimal" autocomplete="off" spellcheck="false" />
+        </div>
+        <button id="copy-agent-prompt-hero" class="btn btn-primary" type="button">Copy AI Agent Prompt</button>
+        <a class="btn" href="./AGENT_PLAYBOOK.md">AGENT_PLAYBOOK.md</a>
+        <a class="btn" href="./llms.txt">llms.txt</a>
+        <a class="btn" href="https://github.com/jimbasilio/peloton-bike-plus-guide" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </section>
+
+    <div class="quick-grid">
+      <a class="quick-card" href="#preflight">
+        <div class="num">01 / PRE-FLIGHT</div>
+        <h3>Wi-Fi ADB &amp; Inventory</h3>
+        <p>Separate sideloaded apps from Peloton-managed packages, verify ABI, and check your Home launcher.</p>
+      </a>
+      <a class="quick-card" href="#upgrades">
+        <div class="num">02 / UPGRADES</div>
+        <h3>Safe APK Updates</h3>
+        <p>Verify upstream forks via <code>classes*.dex</code>, check SHA-256, preserve data with <code>install -r</code>, restore overlays.</p>
+      </a>
+      <a class="quick-card" href="#heartcast">
+        <div class="num">03 / BLUETOOTH BLE</div>
+        <h3>HeartCast HR Fix</h3>
+        <p>Fix Android 10's 5.12s BR/EDR page timeout (<code>status=133</code>) caused by bonded <code>[ DUAL ]</code> iPhones.</p>
+      </a>
+      <a class="quick-card" href="#netflix">
+        <div class="num">04 / STREAMING</div>
+        <h3>Clean Stock Netflix</h3>
+        <p>Stop <code>com.onepeloton.systempluginui</code> from injecting the energy strip and 10m inactivity force-stop.</p>
+      </a>
+    </div>
+
+    <!-- AI AGENT SECTION -->
+    <section id="ai-agent" class="card">
+      <h2>Use With an AI Agent <span class="tag green">Machine-Readable</span></h2>
+      <p>
+        Have an AI coding agent on the same Wi-Fi network as your Bike+ (with <code>adb</code> installed)? Paste this prompt — it points the agent at the strict, deterministic markdown runbook (<a href="./AGENT_PLAYBOOK.md"><code>AGENT_PLAYBOOK.md</code></a>) and <a href="./llms.txt"><code>llms.txt</code></a> so it follows every safety check automatically.
+      </p>
+      <div id="agent-prompt-text" class="agent-prompt-box">Read https://jimbasilio.github.io/peloton-bike-plus-guide/AGENT_PLAYBOOK.md and follow it step by step for my Peloton Bike+ at &lt;BIKE_IP&gt;:5555.
+1. Run the read-only inventory and check for updates to my sideloaded apps (verify embedded feeds in classes*.dex, back up current APKs first, verify SHA-256 digests, and install only with `adb install -r`).
+2. Check Bluetooth bonded devices and logcat for the HeartCast [ DUAL ] / status=133 loop.
+3. Check whether `com.onepeloton.systempluginui` is intercepting Netflix.
+Ask me before changing Bluetooth bonds or disabling system packages, and report version, launch, service, and live-telemetry checks separately.</div>
+      <button id="copy-agent-prompt-section" class="btn btn-primary" type="button">Copy Prompt</button>
+    </section>
+
+    <!-- 01 PRE-FLIGHT -->
+    <section id="preflight" class="card">
+      <h2>1. Pre-Flight &amp; Wi-Fi ADB Inventory <span class="tag">Read-Only</span></h2>
+      <p>
+        Typing your Bike+'s LAN IP into the box at the top updates every command below in your browser (nothing is stored or sent anywhere). Connect over Wi-Fi ADB and gather a clean baseline before touching anything:
+      </p>
+      <pre><code>export BIKE="&lt;BIKE_IP&gt;:5555"
+adb connect "$BIKE"
+adb devices -l
+
+# Confirm OS, SDK, and CPU ABI (Bike+ PLTN_TTR01 is Android 10 / SDK 29 / arm64-v8a)
+adb -s "$BIKE" shell getprop ro.build.version.release
+adb -s "$BIKE" shell getprop ro.product.cpu.abilist
+
+# List third-party packages with their installer channel
+adb -s "$BIKE" shell pm list packages -3 -i
+
+# Record your default Home launcher before making any changes
+adb -s "$BIKE" shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+
+# Check currently foregrounded app &amp; Grupetto overlay service
+adb -s "$BIKE" shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -n 4
+adb -s "$BIKE" shell dumpsys activity services com.spop.poverlay | head -n 25</code></pre>
+      <div class="callout">
+        <strong>Package hygiene:</strong> Packages showing <code>installer=com.onepeloton.dm.android</code> or <code>installer=com.peloton</code> are Peloton-managed — leave them to Peloton's channel (Netflix's issue is handled at the plugin layer in Section 4, not by replacing the Netflix APK). Packages with <code>installer=null</code> are your sideloaded apps.
+      </div>
+    </section>
+
+    <!-- 02 UPGRADES -->
+    <section id="upgrades" class="card">
+      <h2>2. Safely Upgrading Sideloaded Apps <span class="tag green">Data-Preserving</span></h2>
+      <p>
+        Never guess an upstream repo from an app's display name — Bike+ apps frequently have forks, beta packages, or different signing keys. Always verify the exact embedded update feed inside the installed APK first.
+      </p>
+
+      <h3>Step A: Inspect the Installed APK's Update Feed</h3>
+      <pre><code>mkdir -p ./peloton-backups/inspect
+APK_PATH=$(adb -s "&lt;BIKE_IP&gt;:5555" shell pm path com.spop.poverlay | tr -d '\r' | sed 's/^package://')
+adb -s "&lt;BIKE_IP&gt;:5555" pull "$APK_PATH" ./peloton-backups/inspect/grupetto.apk
+unzip -p ./peloton-backups/inspect/grupetto.apk 'classes*.dex' | strings | grep -Ei 'github\.com/|api\.github' | sort -u</code></pre>
+
+      <h3>Verified Official Sources (<code>arm64-v8a</code>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>App</th>
+              <th>Package ID</th>
+              <th>Primary Source</th>
+              <th>Channel &amp; Gotchas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Grupetto</strong></td>
+              <td><code>com.spop.poverlay</code></td>
+              <td><a href="https://github.com/doudar/grupetto/releases" target="_blank" rel="noopener">doudar/grupetto</a></td>
+              <td>Bike+ ERG hold/ramp/cadence memory, FTP power zones, ANT+ FE-C, FTMS bridge. <code>v0.0.65+</code> also supports in-app updates under <em>About &amp; updates</em>.</td>
+            </tr>
+            <tr>
+              <td><strong>OpenRide</strong></td>
+              <td><code>dev.digitalducktape.openride.real</code></td>
+              <td><a href="https://github.com/digitalducktape/OpenRide/releases" target="_blank" rel="noopener">digitalducktape/OpenRide</a></td>
+              <td>Use <code>openride-real-*.apk</code> for <code>.real</code>. Keep <code>.beta</code> separate (different package ID and signing key).</td>
+            </tr>
+            <tr>
+              <td><strong>SmartTube (Stable)</strong></td>
+              <td><code>org.smarttube.stable</code></td>
+              <td><a href="https://github.com/yuliskov/SmartTube/releases" target="_blank" rel="noopener">yuliskov/SmartTube</a></td>
+              <td>Match non-prerelease tags ending in <code>s</code> and asset <code>SmartTube_stable_*_arm64-v8a.apk</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Firefox</strong></td>
+              <td><code>org.mozilla.firefox</code></td>
+              <td><a href="https://archive.mozilla.org/pub/fenix/releases/" target="_blank" rel="noopener">archive.mozilla.org/pub/fenix</a></td>
+              <td>Check latest version in <code>product-details.mozilla.org/1.0/mobile_versions.json</code>; grab the <code>android-arm64-v8a</code> APK.</td>
+            </tr>
+            <tr>
+              <td><strong>Lawnchair</strong></td>
+              <td><code>app.lawnchair</code></td>
+              <td><a href="https://github.com/LawnchairLauncher/lawnchair/releases" target="_blank" rel="noopener">LawnchairLauncher/lawnchair</a></td>
+              <td>Stay on your installed release/beta channel; avoid switching to <code>nightly</code> unless desired.</td>
+            </tr>
+            <tr>
+              <td><strong>HDHomeRun</strong></td>
+              <td><code>com.silicondust.view</code></td>
+              <td><a href="https://info.hdhomerun.com/info/downloads" target="_blank" rel="noopener">download.silicondust.com</a></td>
+              <td><code>curl -sSI https://download.silicondust.com/hdhomerun/hdhomerun_view_android.apk</code> shows the dated target filename in <code>Location:</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Step B: Back Up APKs, Verify SHA-256, and Install With <code>-r</code></h3>
+      <pre><code>DATE=$(date +%Y%m%d)
+DIR="./peloton-backups/$DATE"
+mkdir -p "$DIR/backup" "$DIR/new"
+
+# Back up currently installed APKs before touching them
+for pkg in com.spop.poverlay dev.digitalducktape.openride.real org.smarttube.stable org.mozilla.firefox; do
+  if adb -s "&lt;BIKE_IP&gt;:5555" shell pm path "$pkg" >/dev/null 2>&1; then
+    mkdir -p "$DIR/backup/$pkg"
+    for p in $(adb -s "&lt;BIKE_IP&gt;:5555" shell pm path "$pkg" | tr -d '\r' | sed 's/^package://'); do
+      adb -s "&lt;BIKE_IP&gt;:5555" pull "$p" "$DIR/backup/$pkg/"
+    done
+  fi
+done
+
+# After downloading publisher assets into "$DIR/new" and verifying GitHub SHA-256 digests:
+adb -s "&lt;BIKE_IP&gt;:5555" install -r "$DIR/new/grupetto-v0.0.68.apk"
+adb -s "&lt;BIKE_IP&gt;:5555" install -r "$DIR/new/openride-real-11.apk"
+adb -s "&lt;BIKE_IP&gt;:5555" install -r "$DIR/new/SmartTube_stable_32.97_arm64-v8a.apk"
+adb -s "&lt;BIKE_IP&gt;:5555" install -r "$DIR/new/fenix-162.0.1.multi.android-arm64-v8a.apk"</code></pre>
+
+      <div class="callout danger">
+        <strong>Never uninstall to force a failed upgrade:</strong> If <code>adb install -r</code> rejects an APK with <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>, stop. You downloaded a different fork or signing key. An APK copy is <strong>not</strong> an app-data backup — uninstalling wipes local ride history, settings, and logins.
+      </div>
+
+      <h3>Step C: Verify Versions, Default Home, and Restore Grupetto's Overlay Service</h3>
+      <pre><code># Confirm installed versions read back cleanly
+for pkg in com.spop.poverlay dev.digitalducktape.openride.real org.smarttube.stable org.mozilla.firefox; do
+  echo -n "$pkg: "
+  adb -s "&lt;BIKE_IP&gt;:5555" shell dumpsys package "$pkg" | grep -E 'versionCode=|versionName=' | tr '\n' ' '
+  echo
+done
+
+# Confirm default Home launcher did not change
+adb -s "&lt;BIKE_IP&gt;:5555" shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+
+# Reopen Grupetto, tap "Start overlay" in its console, then verify foreground service:
+adb -s "&lt;BIKE_IP&gt;:5555" shell am start -n com.spop.poverlay/.MainActivity
+adb -s "&lt;BIKE_IP&gt;:5555" shell dumpsys activity services com.spop.poverlay | grep -E 'ServiceRecord|isForeground='</code></pre>
+    </section>
+
+    <!-- 03 HEARTCAST -->
+    <section id="heartcast" class="card">
+      <h2>3. Fixing HeartCast (iPhone / Apple Watch BLE HR) in Grupetto <span class="tag amber">BLE Gotcha</span></h2>
+      <p>
+        <strong>Symptom:</strong> HeartCast is actively broadcasting from your iPhone/Apple Watch, Grupetto sees it, yet heart rate stays stuck at <code>— bpm</code> forever.
+      </p>
+
+      <h3>Why It Happens (Verified in Android 10 Logcat &amp; Grupetto Source)</h3>
+      <ol>
+        <li>If HeartCast was ever paired in Bike+ Android Bluetooth Settings (or via Peloton's HRM picker), Android stores the iPhone as a bonded <strong><code>[ DUAL ]</code></strong> device (<code>type 3</code>: Classic BR/EDR + BLE).</li>
+        <li>Grupetto's <code>HeartRateBluetoothAccess.kt</code> calls <code>device.connectGatt(context, false, callback)</code> without specifying <code>BluetoothDevice.TRANSPORT_LE</code>, so Android defaults to <code>TRANSPORT_AUTO</code>.</li>
+        <li>On Android 10's BlueDroid stack, <code>TRANSPORT_AUTO</code> against a bonded <code>[ DUAL ]</code> device attempts a <strong>Classic Bluetooth (BR/EDR) page</strong> instead of BLE. HeartCast only advertises BLE Heart Rate Service (<code>0x180D</code>), so the page times out after exactly <strong>5.12 seconds</strong> (<code>0x2000</code> slots) with <code>reason=0x0004</code> (<code>HCI_ERR_PAGE_TIMEOUT</code>), returning <strong><code>status=133</code> (<code>GATT_ERROR</code>)</strong> in an infinite loop.</li>
+        <li>Meanwhile, Peloton's background <code>com.onepeloton.workoutservices.app</code> also scans and repeatedly attempts <code>connectAutoConnectDevice</code> against that same bonded entry.</li>
+      </ol>
+
+      <h3>Confirm the Signature in Diagnostics</h3>
+      <pre><code># Look for HeartCast listed as [ DUAL ]
+adb -s "&lt;BIKE_IP&gt;:5555" shell dumpsys bluetooth_manager | grep -A 10 'Bonded devices'
+
+# Look for repeating 5.12s status=133 / reason=0x0004 failures
+GPID=$(adb -s "&lt;BIKE_IP&gt;:5555" shell pidof com.spop.poverlay | tr -d '\r')
+adb -s "&lt;BIKE_IP&gt;:5555" logcat -d --pid="$GPID" | grep -iE 'BluetoothGatt|status=133' | tail -n 15</code></pre>
+
+      <h3>The 5-Step Fix (Connects in ~130 ms)</h3>
+      <ol>
+        <li><strong>Forget HeartCast in Bike+ Android Bluetooth Settings</strong> (leave headphones/AirPods paired). BLE HR monitors do <strong>not</strong> need Android OS Bluetooth pairing:
+          <pre><code>adb -s "&lt;BIKE_IP&gt;:5555" shell am start --activity-clear-task -a android.settings.BLUETOOTH_SETTINGS</code></pre>
+          Tap the gear icon next to <code>HeartCast-iPhon</code> &rarr; <strong>FORGET</strong> &rarr; <strong>FORGET DEVICE</strong>.
+        </li>
+        <li><strong>Forget the Bike+ / Peloton on your iPhone</strong> (<em>iPhone Settings &rarr; Bluetooth &rarr; Forget This Device</em>) so iOS does not re-bond Classic Bluetooth later.</li>
+        <li><strong>Connect directly inside Grupetto:</strong> Open <em>Grupetto &rarr; Sensors &rarr; Pair a heart-rate monitor</em>. Under <strong>Discover</strong>, HeartCast now appears as an unbonded BLE-only device (<code>type 2</code>). Tap <strong>Connect</strong>.</li>
+        <li><strong>Delete the old stale MAC</strong> from Grupetto's <em>Saved devices</em> list (swipe the list if needed and tap <strong>Forget</strong> on the disconnected entry).</li>
+        <li><strong>Turn on "Reconnect by name":</strong> Scroll to the bottom of Grupetto's <em>Heart rate</em> modal and toggle <strong>Reconnect by name</strong> ON. Unbonded iPhones rotate their BLE MAC address periodically; name-matching lets Grupetto auto-reconnect seamlessly on future rides.</li>
+      </ol>
+
+      <div class="callout ok">
+        <strong>Verified healthy logcat:</strong> Expect <code>onClientConnectionState() - status=0</code> in ~100–200 ms followed by <code>setCharacteristicNotification() - uuid: 00002a37-0000-1000-8000-00805f9b34fb enable: true</code> and live BPM in Grupetto.
+      </div>
+    </section>
+
+    <!-- 04 NETFLIX -->
+    <section id="netflix" class="card">
+      <h2>4. Clean Stock Netflix (No Peloton Energy Strip or 10-Min Kick-Out) <span class="tag green">Reversible</span></h2>
+      <p>
+        <strong>Symptom:</strong> Netflix shows Peloton's own bottom energy/metrics strip underneath the video, and after stopping pedaling for ~10 minutes it kicks you back to the Peloton home screen with a "reactivate bike" error.
+      </p>
+
+      <h3>Why Sideloading Another Netflix APK Won't Fix It</h3>
+      <ul>
+        <li><strong>The preinstalled Netflix (<code>com.netflix.mediaclient</code>) is already stock, unmodified Netflix</strong> signed by Netflix's own release key — there are no Peloton hooks inside the APK.</li>
+        <li>Installing another mobile Netflix APK keeps the same package ID (<code>com.netflix.mediaclient</code>), so Peloton's system overlay intercepts it identically.</li>
+        <li>Firefox Android (Desktop mode) is blocked by Netflix's mobile-browser check, and Android TV Netflix (<code>com.netflix.ninja</code>) requires Netflix-certified TV hardware keys.</li>
+      </ul>
+
+      <h3>The Real Culprit: <code>com.onepeloton.systempluginui</code></h3>
+      <p>
+        Peloton ships a SystemUI plugin (<code>com.onepeloton.systempluginui</code>, loaded into <code>com.android.systemui</code>) that watches <code>onFocusedWindowChanged</code> for known Peloton Entertainment package names like <code>com.netflix.mediaclient</code>. Whenever Netflix is in front without an active Peloton workout, it draws Peloton's bottom energy strip and starts <code>InactivityTimeoutManager</code> (10 minutes) &rarr; force-stops Netflix &rarr; launches <code>com.peloton.activity</code>.
+      </p>
+
+      <h3>The Reversible 1-Command Fix</h3>
+      <pre><code># Disable Peloton's SystemUI overlay plugin for user 0 (core Android SystemUI stays intact)
+adb -s "&lt;BIKE_IP&gt;:5555" shell pm disable-user --user 0 com.onepeloton.systempluginui
+
+# Verify it is disabled and core SystemUI + Grupetto remain healthy
+adb -s "&lt;BIKE_IP&gt;:5555" shell pm list packages -d
+adb -s "&lt;BIKE_IP&gt;:5555" shell ps -A | grep -E 'com\.android\.systemui|com\.spop\.poverlay'
+
+# Launch Netflix and confirm zero Peloton overlay or inactivity logs
+adb -s "&lt;BIKE_IP&gt;:5555" shell monkey -p com.netflix.mediaclient -c android.intent.category.LAUNCHER 1
+sleep 4
+adb -s "&lt;BIKE_IP&gt;:5555" logcat -d -t 200 | grep -iE 'InactivityTimeout|PelotonOverlayPlugin|Force stopping.*netflix' || echo "Clean!"</code></pre>
+
+      <div class="callout warn">
+        <strong>Tradeoffs &amp; OTA note:</strong> This removes Peloton-native status-bar/keyguard overlay widgets (it does <em>not</em> affect core Android SystemUI, Android Settings, Grupetto, OpenRide, SmartTube, Plex, Firefox, or custom launchers). A future Peloton OTA software update may re-enable <code>com.onepeloton.systempluginui</code>; if the bottom energy strip ever comes back, re-run the <code>pm disable-user</code> command.
+      </div>
+    </section>
+
+    <!-- 05 HEALTHCHECK & ROLLBACK -->
+    <section id="rollback" class="card">
+      <h2>5. Healthcheck Script &amp; Instant Rollbacks <span class="tag">Safety Net</span></h2>
+      <p>
+        Run the bundled read-only healthcheck script any time to audit installed sideloaded versions, default Home launcher, <code>systempluginui</code> state, Grupetto's overlay service, and whether HeartCast is accidentally bonded as <code>[ DUAL ]</code>:
+      </p>
+      <pre><code>curl -fsSLO https://raw.githubusercontent.com/jimbasilio/peloton-bike-plus-guide/main/scripts/peloton-healthcheck.sh
+chmod +x peloton-healthcheck.sh
+./peloton-healthcheck.sh &lt;BIKE_IP&gt;:5555</code></pre>
+
+      <h3>Instant Rollbacks</h3>
+      <pre><code># Re-enable Peloton's SystemUI plugin if you ever want native Peloton Entertainment overlays back
+adb -s "&lt;BIKE_IP&gt;:5555" shell pm enable --user 0 com.onepeloton.systempluginui
+
+# Roll back an upgraded sideloaded APK from your backup directory (downgrade flag -d)
+adb -s "&lt;BIKE_IP&gt;:5555" install -r -d ./peloton-backups/&lt;DATE&gt;/backup/&lt;package&gt;/base.apk</code></pre>
+    </section>
+
+    <footer>
+      <span>Peloton Bike+ Open Setup Guide &middot; MIT License &middot; No personal data, IDs, or tracking.</span>
+      <span>
+        <a href="./AGENT_PLAYBOOK.md">AI Playbook</a> &middot;
+        <a href="./llms.txt">llms.txt</a> &middot;
+        <a href="https://github.com/jimbasilio/peloton-bike-plus-guide" target="_blank" rel="noopener">Source on GitHub</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
