@@ -1,5 +1,7 @@
 # Peloton Bike+ Open Setup Guide
 
+> **Note:** For current Peloton Bike / Bike+ setup, a purpose-built landscape home screen, in-app updates, and `bikestudio-ctl`, see **Bike Studio** (`https://github.com/jimbasilio/bike-studio`, playbook at `https://github.com/jimbasilio/bike-studio/blob/main/AGENTS.md`). This guide remains maintained as a reference for USB-C to Wi-Fi ADB setup, HeartCast BLE HR (`status=133`) troubleshooting, and Netflix `com.onepeloton.systempluginui` diagnostics.
+>
 > Verified, reversible, root-free ADB runbook for running open-source and sideloaded apps (Grupetto, OpenRide, Switchback, SmartTube, Firefox, Lawnchair, HDHomeRun, and clean stock Netflix) on a Peloton Bike+ (PLTN_TTR01, Android 10 / arm64-v8a).
 
 ## Primary Machine-Readable Docs

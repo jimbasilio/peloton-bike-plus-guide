@@ -1,5 +1,10 @@
 # Peloton Bike+ Open Setup Guide (Human + AI Agent Playbook)
 
+> [!NOTE]
+> **Looking for the current setup and home screen?** This field guide has largely evolved into **[Bike Studio](https://github.com/jimbasilio/bike-studio)**, a purpose-built landscape home screen for Peloton Bike and Bike+ tablets with built-in GitHub Release updates (OpenRide, Grupetto, AfferFree, Bike Studio), a reversible setup helper (`bikestudio-ctl`), and an updated AI agent playbook (`AGENTS.md`).
+>
+> This repo stays online as a reference for **wired USB-C to Wi-Fi ADB setup**, **HeartCast BLE HR (`status=133`) troubleshooting**, and **`com.onepeloton.systempluginui` / Netflix forensics**.
+
 A clean, verified, reversible field guide for running open-source and sideloaded apps on a **Peloton Bike+ (`PLTN_TTR01`, Android 10 / `arm64-v8a`)** over ADB, including the small setup steps that actually matter.
 
 - **Live Webpage:** https://jimbasilio.github.io/peloton-bike-plus-guide/

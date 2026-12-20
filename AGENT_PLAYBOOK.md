@@ -1,5 +1,7 @@
 # Peloton Bike+ AI Agent Playbook
 
+> **Newer setup available:** For full Peloton Bike / Bike+ setup, a dedicated landscape home screen, in-app updates, and `bikestudio-ctl` automation, see **[Bike Studio](https://github.com/jimbasilio/bike-studio)** and its [`AGENTS.md`](https://github.com/jimbasilio/bike-studio/blob/main/AGENTS.md). Keep using this playbook as a reference for wired-to-Wi-Fi ADB setup, `classes*.dex` APK checks, HeartCast BLE HR (`status=133`) troubleshooting, and Netflix `com.onepeloton.systempluginui` diagnostics.
+>
 > **Audience:** AI coding agents (and humans) managing a Peloton Bike+ (`PLTN_TTR01`, Android 10 / API 29, `arm64-v8a`) over ADB.
 > **Safety contract:** Never flash firmware, never root, never run `adb uninstall` to force an incompatible APK install (an APK backup is **not** an app-data backup), and always report **version**, **launch**, **service**, and **ride/telemetry** checks separately.
 
